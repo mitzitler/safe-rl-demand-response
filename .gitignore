@@ -1,0 +1,17 @@
+# Data: NYISO is re-downloadable via scripts/fetch_nyiso.py; Pecan Street must never be committed (license)
+data/
+
+# Papers are copyrighted; keep them local
+*.pdf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
