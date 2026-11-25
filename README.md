@@ -14,6 +14,16 @@ results/     small output CSVs and figures
 data/        local only (gitignored)
 ```
 
+## Setup
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/jupyter lab
+```
+
+Developed on Python 3.14.
+
 ## Data
 
 - **NYISO Zone J prices** (public): `python3 scripts/fetch_nyiso.py 2026 7` writes hourly day-ahead + real-time LBMP to `data/nyiso/`.
