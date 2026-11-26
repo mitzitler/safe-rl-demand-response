@@ -14,12 +14,16 @@ class DRenv:
     """
     def __init__(self, data_path, homes, cap_kw, betas=None, laundry_betas=None,
                  levels=(0, 0.25, 0.5, 0.75, 0.95), rho=0.9, seed=0,
-                 ac_beta=(3.5, 2.0), laundry_beta=(0.5, 0.14), beta_floor=0.01):
+                 ac_beta=(3.5, 2.0), laundry_beta=(0.5, 0.14), beta_floor=0.01,
+                 shared=True):
         self.homes, self.cap, self.rho = homes, cap_kw, rho
         self.fixed_betas, self.fixed_laundry_betas = betas, laundry_betas
         self.ac_beta, self.laundry_beta, self.beta_floor = ac_beta, laundry_beta, beta_floor
         self.rng = np.random.default_rng(seed)
-        self.actions = list(itertools.product(levels, repeat=len(homes)))
+        if shared:
+            self.actions = [(l,) * len(homes) for l in levels]
+        else:
+            self.actions = list(itertools.product(levels, repeat=len(homes)))
 
         df = pd.read_csv(data_path)
         df = df[df.dataid.isin(homes)]
