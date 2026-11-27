@@ -60,8 +60,10 @@ class DRenv:
     def _rows(self):
         return self.hour_rows[self.h]
 
-    def predict_load(self, action, betas=None, laundry_betas=None):
-        # total load this hour if `action` were taken, without changing anything; betas default to the true ones
+    def predict_window(self, action, lookahead=0, betas=None, laundry_betas=None):
+        # predicted total load for this hour (taking `action`) and the next `lookahead` hours (offering nothing),
+        # without changing anything. Uses the real data for those hours, i.e. a perfect short-range load forecast.
+        # betas default to the true ones.
         clone = copy.copy(self)
         clone.queues = [q[:] for q in self.queues]
         clone.started, clone.delays = self.started[:], self.delays[:]
@@ -69,7 +71,14 @@ class DRenv:
             clone.betas = list(betas)
         if laundry_betas is not None:
             clone.laundry_betas = list(laundry_betas)
-        return clone.step(action, _predict=True)[4]["load_after"]
+        loads = [clone.step(action, _predict=True)[4]["load_after"]]
+        while len(loads) <= lookahead and clone.h < 24:
+            loads.append(clone.step(0, _predict=True)[4]["load_after"])
+        return loads
+
+    def predict_load(self, action, betas=None, laundry_betas=None):
+        # total load this hour if `action` were taken, without changing anything
+        return self.predict_window(action, 0, betas, laundry_betas)[0]
 
     def _base_loads(self, rows):
         # each home's load this hour if nobody responds: grid with today's laundry swapped for whatever laundry would run now

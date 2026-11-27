@@ -51,8 +51,10 @@ class Lagrangian(SoftPenalty):
 
 
 class Mask(SoftPenalty):
-    """Only allow offers predicted to keep this hour under the cap (a safety shield). If none is predicted
-    to work, allow only the biggest offer (the closest it can get).
+    """Only allow the offers predicted to be the safest (a safety shield). Each offer is scored by the predicted
+    kWh over the cap this hour plus the next `lookahead` hours (assuming no offers then, so rebound from pushed
+    laundry shows up); offers within a small tolerance of the best score are allowed. With lookahead=0 this is
+    "allow offers that keep this hour under the cap; if none does, allow the one that gets closest".
     Predictions need the homes' comfort weights, which the coach doesn't know. It starts each day at the
     paper's mean (AC 3.5, laundry 0.5) and re-estimates each home's AC weight from how that home actually
     responded to today's offers (revealed preference: the weight on a grid that best reproduces the cuts seen).
@@ -60,8 +62,11 @@ class Mask(SoftPenalty):
     name = "mask"
     GRID = np.round(np.arange(0.1, 12.01, 0.1), 2)
 
-    def __init__(self, k=15.0, prior_ac=3.5, prior_laundry=0.5):
+    def __init__(self, k=15.0, prior_ac=3.5, prior_laundry=0.5, lookahead=0, tol=1e-6):
         super().__init__(k)
+        self.lookahead, self.tol = lookahead, tol
+        if lookahead:
+            self.name = f"mask_look{lookahead}"
         self.prior_ac, self.prior_laundry = prior_ac, prior_laundry
         self.errors, self.betas = [], []
 
@@ -86,8 +91,10 @@ class Mask(SoftPenalty):
             self.betas = [self.prior_ac] * len(env.homes)
         betas = self.betas
         laundry = [self.prior_laundry] * len(env.homes)
-        safe = [a for a in range(len(env.actions)) if env.predict_load(a, betas, laundry) <= env.cap]
-        return safe or [len(env.actions) - 1]
+        over = [sum(max(0.0, load - env.cap) for load in env.predict_window(a, self.lookahead, betas, laundry))
+                for a in range(len(env.actions))]
+        best = min(over)
+        return [a for a, o in enumerate(over) if o <= best + self.tol]
 
     def shape(self, reward, cost, info):
         for i, (e, lam, cut) in enumerate(zip(info["ac_kwh"], info["incentives"], info["ac_cuts"])):

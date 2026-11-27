@@ -1,6 +1,6 @@
 """Leave-one-month-out cross-validation of every safety method and the simple rules: each summer month is the test set once.
 
-Usage: .venv/bin/python scripts/cv.py [--methods soft lagrangian mask] [--seeds 0 1 2] [--episodes 2500] [--k 15]
+Usage: .venv/bin/python scripts/cv.py [--methods soft lagrangian mask mask_look2] [--seeds 0 1 2] [--episodes 2500] [--k 15]
 
 Folds: test June (train Jul + Aug), test July (train Jun + Aug), test August (train Jun + Jul).
 Price edges come from each fold's training months only. Runs folds x seeds x methods in parallel.
@@ -43,6 +43,8 @@ RULES = {"rule: never offer": lambda s: False,
 
 
 def make_coach(method, k):
+    if method.startswith("mask_look"):
+        return Mask(k, lookahead=int(method[len("mask_look"):]))
     return {"soft": lambda: SoftPenalty(k), "lagrangian": lambda: Lagrangian(), "mask": lambda: Mask(k)}[method]()
 
 
