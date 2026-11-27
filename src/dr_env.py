@@ -78,7 +78,7 @@ class DRenv:
     def step(self, action):
         rows = self._rows()
         price = rows.rt_lbmp.iloc[0] / 10
-        incentives = [lvl * price for lvl in self.actions[action]]
+        incentives = [lvl * max(price, 0) for lvl in self.actions[action]]   # paper: λ_min = 0, so no negative incentives when prices go negative
         base = self._base_loads(rows)
 
         ac_cuts, ac_dissats, _ = respond_hour(list(rows.ac_kw), list(rows.grid_kw), incentives, self.betas)
