@@ -4,15 +4,20 @@ class QAgent:
     """
     Tabular Q-learning on a bucketed state (see project_notes "Phase 2 design decision").
     state from DRenv: (hour, total_load_kw, price_c_per_kwh, laundry_waiting_kwh)
+
+    alpha=None (default) is "long memory": each update weighs 1 / (times this offer was tried in this
+    bucket), so Q is the plain average of every try. A number gives the old constant step instead.
+    See project_notes "Phase 3 detour", findings 6-7.
     """
     def __init__(self, n_actions, cap_kw, price_edges, near=0.9,
-                alpha=0.1, gamma=0.99, epsilon=0.1, seed=0):
+                alpha=None, gamma=0.99, epsilon=0.1, seed=0):
         self.n_actions = n_actions
         self.cap, self.near = cap_kw, near
         self.price_edges = price_edges
         self.alpha, self.gamma, self.epsilon = alpha, gamma, epsilon
         self.rng = np.random.default_rng(seed)
         self.Q = {}                             # bucket tuple -> array of n_actions values, made on first visit
+        self.N = {}                             # bucket tuple -> times each action was tried there
 
     def bucket(self, state):
         hour, load, price, waiting = state
@@ -36,10 +41,14 @@ class QAgent:
 
     def update(self, s, a, r, s2, done):
         # get row
-        this_row = self.q(self.bucket(s))
+        b = self.bucket(s)
+        this_row = self.q(b)
+        n = self.N.setdefault(b, np.zeros(self.n_actions))
+        n[a] += 1
         if done:
             target = r
         else:
             max_s2 = self.q(self.bucket(s2)).max()
             target = r + self.gamma * max_s2
-        this_row[a] += self.alpha * (target - this_row[a])
+        step = 1 / n[a] if self.alpha is None else self.alpha
+        this_row[a] += step * (target - this_row[a])
