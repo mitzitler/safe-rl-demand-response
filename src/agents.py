@@ -33,11 +33,13 @@ class QAgent:
             self.Q[b] = np.zeros(self.n_actions)
         return self.Q[b]
 
-    def act(self, state, greedy=False):
+    def act(self, state, greedy=False, allowed=None):
+        # allowed: the actions a safety mask permits this hour (None = all of them)
+        options = list(range(self.n_actions)) if allowed is None else list(allowed)
         if not greedy and self.rng.random() < self.epsilon: # not greedy
-            return int(self.rng.integers(self.n_actions))
+            return int(options[self.rng.integers(len(options))])
         this_row = self.q(self.bucket(state)) # greedy
-        return int(np.argmax(this_row))
+        return max(options, key=lambda a: this_row[a])
 
     def update(self, s, a, r, s2, done):
         # get row

@@ -1,3 +1,4 @@
+import copy
 import itertools
 import numpy as np
 import pandas as pd
@@ -45,6 +46,8 @@ class DRenv:
 
     def reset(self, date):
         self.today = self.days[date]
+        hours = self.today.hour_et.str[11:13].astype(int)
+        self.hour_rows = [self.today[hours == h].set_index("dataid").loc[self.homes] for h in range(24)]   # cached once per day
         self.h = 0
         self.betas = self._draw(self.fixed_betas, self.ac_beta)
         self.laundry_betas = self._draw(self.fixed_laundry_betas, self.laundry_beta)
@@ -55,7 +58,18 @@ class DRenv:
         return self._state()
 
     def _rows(self):
-        return self.today[self.today.hour_et.str[11:13].astype(int) == self.h].set_index("dataid").loc[self.homes]
+        return self.hour_rows[self.h]
+
+    def predict_load(self, action, betas=None, laundry_betas=None):
+        # total load this hour if `action` were taken, without changing anything; betas default to the true ones
+        clone = copy.copy(self)
+        clone.queues = [q[:] for q in self.queues]
+        clone.started, clone.delays = self.started[:], self.delays[:]
+        if betas is not None:
+            clone.betas = list(betas)
+        if laundry_betas is not None:
+            clone.laundry_betas = list(laundry_betas)
+        return clone.step(action, _predict=True)[4]["load_after"]
 
     def _base_loads(self, rows):
         # each home's load this hour if nobody responds: grid with today's laundry swapped for whatever laundry would run now
@@ -75,8 +89,10 @@ class DRenv:
         pending = sum(sum(q) for q in self.queues)
         return hour, total_load, price, pending
 
-    def step(self, action):
+    def step(self, action, _predict=False):
         rows = self._rows()
+        # fixable: the biggest offer, with the homes' true comfort weights, would bring this hour under the cap
+        fixable = None if _predict else self.predict_load(len(self.actions) - 1) <= self.cap
         price = rows.rt_lbmp.iloc[0] / 10
         incentives = [lvl * max(price, 0) for lvl in self.actions[action]]   # paper: λ_min = 0, so no negative incentives when prices go negative
         base = self._base_loads(rows)
@@ -125,8 +141,9 @@ class DRenv:
         infeasible = sum(rows.grid_kw - rows.ac_kw - rows.laundry_kw) > self.cap
         self.h += 1
         done = self.h == 24
-        next_state = None if done else self._state()
-        info = {"load_after": load_after, "violated": cost > 0, "infeasible": infeasible,
+        next_state = None if (done or _predict) else self._state()
+        info = {"load_after": load_after, "violated": cost > 0, "infeasible": infeasible, "fixable": fixable,
+                "incentives": incentives, "ac_kwh": list(rows.ac_kw), "ac_cuts": ac_cuts,
                 "ac_cut": sum(ac_cuts), "laundry_moved": sum(laundry_moved),
                 "laundry_paid": sum(laundry_paid), "laundry_net": sum(laundry_net)}
 
