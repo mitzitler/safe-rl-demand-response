@@ -83,30 +83,41 @@ class DRenv:
 
         ac_cuts, ac_dissats, _ = respond_hour(list(rows.ac_kw), list(rows.grid_kw), incentives, self.betas)
 
-        reward, loads, laundry_moved = 0.0, [], []
+        reward, loads, laundry_moved, laundry_paid, laundry_net = 0.0, [], [], [], []
         for i, (lam, native) in enumerate(zip(incentives, rows.laundry_kw)):
             q = self.queues[i]
             if native > 0:
                 q.append(native)
-            defer, moved, l_dissat = laundry_response(q, self.started[i], self.delays[i], lam,
-                                                      self.laundry_betas[i], 23 - self.h)
+            defer, moved, payable, l_dissat = laundry_response(q, self.started[i], self.delays[i], lam,
+                                                               self.laundry_betas[i], 23 - self.h, native)
             if defer:
                 self.delays[i] += 1
+                run = 0.0
             elif self.h == 23:
-                q.clear()   # end of day: whatever is left runs now (already counted in base)
+                run = sum(q)   # end of day: whatever is left runs now
+                q.clear()
             elif q:
-                q.pop(0)
+                run = q.pop(0)
                 self.started[i] = True
+            else:
+                run = 0.0
             if not q:
                 self.started[i], self.delays[i] = False, 0
 
             loads.append(base[i] - ac_cuts[i] - moved)
             laundry_moved.append(moved)
+            laundry_paid.append(payable)
 
-            # eq 11 in Abband Pashaki et al, AC cut and laundry moved both count as ΔE
-            dE = ac_cuts[i] + moved
+            # eq 11 in Abband Pashaki et al, rearranged: p·ΔE − (1−ρ)·λ·ΔE − (1−ρ)·C,
+            # settled against a baseline so shifted laundry is paid once and bought back when it runs:
+            #   energy saved  uses net ΔE = AC cut + (laundry scheduled now − laundry run now), can be negative
+            #   payment       uses only what is paid: AC cut + payable laundry
+            net_laundry = native - run
+            laundry_net.append(net_laundry)
+            saved = price * (ac_cuts[i] + net_laundry)
+            paid = lam * (ac_cuts[i] + payable)
             c = ac_dissats[i] + l_dissat
-            reward += (price - lam)*dE + self.rho*lam*dE - (1 - self.rho)*c
+            reward += saved - (1 - self.rho)*paid - (1 - self.rho)*c
 
         load_after = sum(loads)
         cost = max(0, load_after - self.cap)
@@ -116,6 +127,7 @@ class DRenv:
         done = self.h == 24
         next_state = None if done else self._state()
         info = {"load_after": load_after, "violated": cost > 0, "infeasible": infeasible,
-                "ac_cut": sum(ac_cuts), "laundry_moved": sum(laundry_moved)}
+                "ac_cut": sum(ac_cuts), "laundry_moved": sum(laundry_moved),
+                "laundry_paid": sum(laundry_paid), "laundry_net": sum(laundry_net)}
 
         return next_state, reward, cost, done, info
