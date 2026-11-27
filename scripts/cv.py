@@ -8,6 +8,7 @@ Rules (no learning) are evaluated on the same test days: never offer, always max
 Columns: violated hours, of which unfixable (the biggest offer wouldn't have worked), kWh over the cap, reward.
 """
 import argparse
+import json
 import sys
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
@@ -75,10 +76,11 @@ def run_rule(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--methods", nargs="+", default=["soft", "lagrangian", "mask"])
+    ap.add_argument("--methods", nargs="+", default=["soft", "lagrangian", "mask", "mask_look2"])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--episodes", type=int, default=2500)
     ap.add_argument("--k", type=float, default=15.0)
+    ap.add_argument("--out", default=str(ROOT / "results" / "cv_results.json"))   # per-seed rows, read by scripts/figures.py
     a = ap.parse_args()
 
     results = defaultdict(list)
@@ -88,7 +90,11 @@ def main():
         for name, month, row in list(learned) + list(rules):
             results[(name, month)].append(row)
 
-    print(f"k = {a.k}, {a.episodes} episodes, seeds {a.seeds} (mean ± std over seeds)")
+    Path(a.out).parent.mkdir(exist_ok=True)
+    Path(a.out).write_text(json.dumps({"k": a.k, "episodes": a.episodes, "seeds": a.seeds,
+                                       "rows": [{"method": n, "month": m, **r} for (n, m), rs in results.items() for r in rs]},
+                                      indent=1))
+    print(f"k = {a.k}, {a.episodes} episodes, seeds {a.seeds} (mean ± std over seeds) -> {a.out}")
     for month in FOLDS:
         print(f"\ntest {month}           violated       unfixable   kWh over         reward")
         for name in [*RULES, *a.methods]:
