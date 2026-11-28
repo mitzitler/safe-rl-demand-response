@@ -32,6 +32,11 @@ CITIES = {
            "folds": {"2019-06": ("2019-07", "2019-08"),
                      "2019-07": ("2019-06", "2019-08"),
                      "2019-08": ("2019-06", "2019-07")}},
+    # the Pecan Street "New York" homes are in Ithaca: NYISO Zone C prices. "ny" pairs the same homes with NYC Zone J prices
+    "ithaca": {"data": T.ROOT / "data" / "processed" / "ithaca_hourly.csv", "homes": T.HOMES, "cap": T.CAP,
+               "folds": {"2019-06": ("2019-07", "2019-08"),
+                         "2019-07": ("2019-06", "2019-08"),
+                         "2019-08": ("2019-06", "2019-07")}},
     "austin": {"data": T.ROOT / "data" / "processed" / "austin_hourly.csv", "homes": [661, 3039, 8565], "cap": 7.0,
                "folds": {"2018-07": ("2018-04", "2018-05", "2018-06", "2018-08", "2018-09")}},
 }
@@ -77,7 +82,7 @@ def make_env(city, seed):
 
 
 def days_for(env, test_month, folds=None):
-    folds = folds or next(c["folds"] for c in CITIES.values() if test_month in c["folds"])
+    folds = folds or next(c["folds"] for c in CITIES.values() if test_month in c["folds"])   # ny and ithaca share folds
     train_days = sorted(d for d in env.days if d.startswith(folds[test_month]))
     test_days = sorted(d for d in env.days if d.startswith(test_month))
     return train_days, test_days
@@ -119,7 +124,7 @@ def main():
     a = ap.parse_args()
     if a.cap is not None:
         CITIES[a.city]["cap"] = a.cap
-    suffix = ("_austin" if a.city == "austin" else "") + ("_monthly_cap" if a.monthly_cap else "") + \
+    suffix = ("" if a.city == "ny" else f"_{a.city}") + ("_monthly_cap" if a.monthly_cap else "") + \
              (f"_cap{a.cap:g}" if a.cap is not None else "")
     a.out = a.out or str(ROOT / "results" / f"cv_results{suffix}.json")
     folds = CITIES[a.city]["folds"]

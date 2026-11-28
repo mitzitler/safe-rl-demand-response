@@ -1,10 +1,13 @@
 """Build the hourly household + price table the environment reads.
 
-Usage: .venv/bin/python scripts/prep_pecanstreet.py [--homes 1417 558 5982] [--out data/processed/ny_hourly.csv]
+Usage: .venv/bin/python scripts/prep_pecanstreet.py [--homes 1417 558 5982] [--zone CENTRL] [--out data/processed/ithaca_hourly.csv]
+
+The Pecan Street "New York" homes are all in the Ithaca area (metadata.csv), i.e. NYISO Zone C (CENTRL), which is the
+default. --zone N.Y.C. rebuilds the earlier table with NYC Zone J prices (data/processed/ny_hourly.csv).
 
 Reads:
   data/pecanstreet/raw/15minute_data_newyork.sqlite3   (Pecan Street NY, 15-min kW; stamps are true UTC-5)
-  data/nyiso/nyiso_zoneJ_hourly_YYYYMM.csv             (from scripts/fetch_nyiso.py; hour-beginning ET)
+  data/nyiso/nyiso_<zone>_hourly_YYYYMM.csv            (from scripts/fetch_nyiso.py --zone; hour-beginning ET)
 
 Writes one row per (home, hour), joined on UTC:
   hour_utc, hour_et, dataid,
@@ -12,7 +15,7 @@ Writes one row per (home, hour), joined on UTC:
   ac_kw, dryer_kw, washer_kw,      metered flexible loads, circuits summed by type
   dishwasher_kw, ev_kw, waterheater_kw
   fixed_kw                         grid_kw minus the flexible loads above
-  da_lbmp, rt_lbmp                 NYISO Zone J day-ahead / real-time price, $/MWh
+  da_lbmp, rt_lbmp                 NYISO zonal day-ahead / real-time price, $/MWh
 """
 import argparse
 import sqlite3
@@ -58,8 +61,9 @@ def load_homes(homes):
     return hourly.reset_index()
 
 
-def load_prices():
-    files = sorted(NYISO.glob("nyiso_zoneJ_hourly_*.csv"))
+def load_prices(zone):
+    zname = "zoneJ" if zone == "N.Y.C." else zone.replace(".", "").replace(" ", "_")   # file naming in fetch_nyiso.py
+    files = sorted(NYISO.glob(f"nyiso_{zname}_hourly_2019*.csv"))
     if not files:
         raise SystemExit(f"No NYISO files in {NYISO}; run scripts/fetch_nyiso.py first")
     p = pd.concat(pd.read_csv(f) for f in files)
@@ -71,8 +75,10 @@ def load_prices():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--homes", type=int, nargs="+", default=[1417, 558, 5982])
-    ap.add_argument("--out", default=str(ROOT / "data" / "processed" / "ny_hourly.csv"))
+    ap.add_argument("--zone", default="CENTRL")
+    ap.add_argument("--out", default=None)
     a = ap.parse_args()
+    a.out = a.out or str(ROOT / "data" / "processed" / ("ny_hourly.csv" if a.zone == "N.Y.C." else "ithaca_hourly.csv"))
 
     h = load_homes(a.homes)
     missing = set(a.homes) - set(h.dataid)
@@ -83,7 +89,7 @@ def main():
     h = h[h.n_readings == 4].drop(columns="n_readings")
     h["fixed_kw"] = h.grid_kw - h[list(FLEX_GROUPS)].sum(axis=1)
 
-    df = h.merge(load_prices(), on="hour_utc", how="left")
+    df = h.merge(load_prices(a.zone), on="hour_utc", how="left")
     df.insert(1, "hour_et", df.hour_utc.dt.tz_convert("America/New_York").dt.strftime("%Y-%m-%d %H:%M"))
     df = df.sort_values(["dataid", "hour_utc"])
 
