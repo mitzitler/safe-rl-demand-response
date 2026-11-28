@@ -16,8 +16,9 @@ class DRenv:
     def __init__(self, data_path, homes, cap_kw, betas=None, laundry_betas=None,
                  levels=(0, 0.25, 0.5, 0.75, 0.95), rho=0.9, seed=0,
                  ac_beta=(3.5, 2.0), laundry_beta=(0.5, 0.14), beta_floor=0.01,
-                 shared=True):
+                 shared=True, price_scale=1.0):
         self.homes, self.rho = homes, rho
+        self.price_scale = price_scale   # units test: 10 makes the money scale $/MWh-like against the same β (≡ β / 10)
         # cap_kw: one number, or {"YYYY-MM": kW} for a month-adjusted cap (set at each reset)
         self.caps = cap_kw if isinstance(cap_kw, dict) else None
         self.cap = None if self.caps else cap_kw
@@ -98,7 +99,7 @@ class DRenv:
         # what the agent sees BEFORE acting: hour, total load before DR, price (¢/kWh), laundry kWh waiting
         rows = self._rows()
         hour = self.h
-        price = rows.rt_lbmp.iloc[0] / 10
+        price = rows.rt_lbmp.iloc[0] / 10 * self.price_scale
         total_load = sum(self._base_loads(rows))
         pending = sum(sum(q) for q in self.queues)
         return hour, total_load, price, pending
@@ -107,7 +108,7 @@ class DRenv:
         rows = self._rows()
         # fixable: the biggest offer, with the homes' true comfort weights, would bring this hour under the cap
         fixable = None if _predict else self.predict_load(len(self.actions) - 1) <= self.cap
-        price = rows.rt_lbmp.iloc[0] / 10
+        price = rows.rt_lbmp.iloc[0] / 10 * self.price_scale
         incentives = [lvl * max(price, 0) for lvl in self.actions[action]]   # paper: λ_min = 0, so no negative incentives when prices go negative
         base = self._base_loads(rows)
 

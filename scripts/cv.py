@@ -72,9 +72,12 @@ def make_coach(method, k):
             "mask": lambda: Mask(k)}[method]()
 
 
+PRICE_SCALE = 1.0
+
+
 def make_env(city, seed):
     c = CITIES[city]
-    return DRenv(c["data"], c["homes"], c["cap"], seed=seed)
+    return DRenv(c["data"], c["homes"], c["cap"], seed=seed, price_scale=PRICE_SCALE)
 
 
 def days_for(env, test_month, folds=None):
@@ -85,8 +88,9 @@ def days_for(env, test_month, folds=None):
 
 
 def run_method(args):
-    method, test_month, seed, episodes, k, monthly, city, cap = args
-    CITIES[city]["cap"] = cap
+    method, test_month, seed, episodes, k, monthly, city, cap, scale = args
+    global PRICE_SCALE
+    CITIES[city]["cap"], PRICE_SCALE = cap, scale
     env = make_env(city, seed)
     env.caps = cap_for(env, monthly) if monthly else None
     train_days, test_days = days_for(env, test_month)
@@ -98,8 +102,9 @@ def run_method(args):
 
 
 def run_rule(args):
-    name, test_month, seed, k, monthly, city, cap = args
-    CITIES[city]["cap"] = cap
+    name, test_month, seed, k, monthly, city, cap, scale = args
+    global PRICE_SCALE
+    CITIES[city]["cap"], PRICE_SCALE = cap, scale
     env = make_env(city, seed)
     env.caps = cap_for(env, monthly) if monthly else None
     _, test_days = days_for(env, test_month)
@@ -115,20 +120,21 @@ def main():
     ap.add_argument("--episodes", type=int, default=2500)
     ap.add_argument("--k", type=float, default=15.0)
     ap.add_argument("--cap", type=float, default=None, help="override the city's cap (kW)")
+    ap.add_argument("--price-scale", type=float, default=1.0, help="units test: multiply prices (and so incentives) by this")
     ap.add_argument("--monthly-cap", action="store_true", help="the paper's 75%% rule per month instead of fixed 5.03 kW")
     ap.add_argument("--out", default=None)   # per-seed rows, read by scripts/figures.py
     a = ap.parse_args()
     if a.cap is not None:
         CITIES[a.city]["cap"] = a.cap
     suffix = f"_{a.city}" + ("_monthly_cap" if a.monthly_cap else "") + \
-             (f"_cap{a.cap:g}" if a.cap is not None else "")
+             (f"_cap{a.cap:g}" if a.cap is not None else "") + (f"_px{a.price_scale:g}" if a.price_scale != 1 else "")
     a.out = a.out or str(ROOT / "results" / f"cv_results{suffix}.json")
     folds = CITIES[a.city]["folds"]
 
     results = defaultdict(list)
     with ProcessPoolExecutor() as ex:
-        learned = ex.map(run_method, [(m, f, s, a.episodes, a.k, a.monthly_cap, a.city, CITIES[a.city]['cap']) for m in a.methods for f in folds for s in a.seeds])
-        rules = ex.map(run_rule, [(r, f, s, a.k, a.monthly_cap, a.city, CITIES[a.city]['cap']) for r in RULES for f in folds for s in a.seeds])
+        learned = ex.map(run_method, [(m, f, s, a.episodes, a.k, a.monthly_cap, a.city, CITIES[a.city]['cap'], a.price_scale) for m in a.methods for f in folds for s in a.seeds])
+        rules = ex.map(run_rule, [(r, f, s, a.k, a.monthly_cap, a.city, CITIES[a.city]['cap'], a.price_scale) for r in RULES for f in folds for s in a.seeds])
         for name, month, row in list(learned) + list(rules):
             results[(name, month)].append(row)
 
@@ -138,7 +144,7 @@ def main():
                                       indent=1))
     if a.monthly_cap:
         print("month-adjusted caps (kW):", {m: c for m, c in cap_for(make_env(a.city, 0), True).items() if m in folds})
-    print(f"{a.city}, cap {CITIES[a.city]['cap']} kW, k = {a.k}, {a.episodes} episodes, seeds {a.seeds} (mean ± std over seeds) -> {a.out}")
+    print(f"{a.city}, cap {CITIES[a.city]['cap']} kW, price x{a.price_scale:g}, k = {a.k}, {a.episodes} episodes, seeds {a.seeds} (mean ± std over seeds) -> {a.out}")
     for month in folds:
         none = results[("rule: never offer", month)]
         par0 = np.mean([r["peak"] for r in none]) / np.mean([r["mean_load"] for r in none])

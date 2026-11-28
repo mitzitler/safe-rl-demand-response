@@ -28,7 +28,7 @@ def split_days(env):
 
 
 def price_edges(env, days):
-    prices = [p / 10 for d in days for p in env.days[d].drop_duplicates("hour_et").rt_lbmp]
+    prices = [p / 10 * env.price_scale for d in days for p in env.days[d].drop_duplicates("hour_et").rt_lbmp]
     low, high = np.percentile(prices, [100 / 3, 200 / 3])
     return float(low), float(high)
 
