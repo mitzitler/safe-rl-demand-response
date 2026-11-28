@@ -115,7 +115,7 @@ def fig2_frontier(cvdf):
         ax.set_title(MONTHS[month])
         ax.set_xlabel("kWh over the cap (lower is safer)")
         ax.margins(x=0.15, y=0.12)
-    axes[0].set_ylabel("Reward to the provider (¢)")
+    axes[0].set_ylabel("Objective, provider + homes (¢)")
     handles, labels = axes[0].get_legend_handles_labels()
     handles.append(plt.Line2D([], [], marker="s", ls="none", ms=6, mfc=SURFACE, mec=GRAY, mew=1.5))
     labels.append("simple rule (labelled)")
