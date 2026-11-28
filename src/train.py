@@ -10,9 +10,10 @@ import numpy as np
 
 from agents import QAgent
 from dr_env import DRenv
-from safety import Lagrangian, Mask, SoftPenalty
+from safety import Lagrangian, Mask, PaperPenalty, SoftPenalty
 
-METHODS = {"soft": SoftPenalty, "lagrangian": Lagrangian, "mask": Mask}
+METHODS = {"soft": SoftPenalty, "paper_soft": PaperPenalty, "lagrangian": Lagrangian, "mask": Mask}
+DAY_AVERAGES = ("peak", "mean_load", "par")      # per-day metrics that summarise() averages instead of summing
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "processed" / "ny_hourly.csv"
@@ -40,7 +41,8 @@ def run_episode(env, agent, date, coach, learn=True):
     s = env.reset(date)
     agent.cap = env.cap                              # the agent's load buckets follow today's cap (month-adjusted runs)
     totals = {"reward": 0.0, "violations": 0, "kwh_over": 0.0, "infeasible": 0, "unfixable": 0,
-              "ac_cut": 0.0, "laundry_moved": 0.0}
+              "ac_cut": 0.0, "laundry_moved": 0.0, "sp_profit": 0.0, "eu_gain": 0.0, "dissatisfaction": 0.0}
+    loads = []
     done = False
     while not done:
         a = agent.act(s, greedy=not learn, allowed=coach.allowed(env))
@@ -55,9 +57,15 @@ def run_episode(env, agent, date, coach, learn=True):
         totals["unfixable"] += info["violated"] and not info["fixable"]
         totals["ac_cut"] += info["ac_cut"]
         totals["laundry_moved"] += info["laundry_moved"]
+        for key in ("sp_profit", "eu_gain", "dissatisfaction"):
+            totals[key] += info[key]
+        loads.append(info["load_after"])
         s = s2
     if learn:
         coach.end_episode()
+    # paper Table 6: daily peak, daily mean and their ratio (PAR) of the total load after DR
+    totals["peak"], totals["mean_load"] = max(loads), float(np.mean(loads))
+    totals["par"] = totals["peak"] / totals["mean_load"]
     return totals
 
 
@@ -78,7 +86,11 @@ def evaluate(env, agent, days, coach):
 
 
 def summarise(rows):
-    return {key: round(float(sum(r[key] for r in rows)), 2) for key in rows[0]}
+    """Totals over days; the per-day load metrics (peak, mean_load, par) are averaged instead."""
+    out = {key: round(float(sum(r[key] for r in rows)), 2) for key in rows[0]}
+    for key in DAY_AVERAGES:
+        out[key] = round(float(np.mean([r[key] for r in rows])), 3)
+    return out
 
 
 def main():
@@ -92,7 +104,7 @@ def main():
     env = DRenv(DATA, HOMES, CAP, seed=a.seed)              # β drawn per home at every reset
     train_days, test_days = split_days(env)
     agent = QAgent(len(env.actions), CAP, price_edges(env, train_days), seed=a.seed)
-    coach = Lagrangian() if a.method == "lagrangian" else METHODS[a.method](a.k)
+    coach = Lagrangian() if a.method == "lagrangian" else METHODS[a.method](a.k)   # paper_soft: k is its R_miss weight
 
     print(f"{len(train_days)} training days, {len(test_days)} test days, price edges {agent.price_edges}")
     print("July before training:", summarise(evaluate(env, agent, test_days, SoftPenalty(a.k))))

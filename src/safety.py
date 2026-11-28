@@ -26,6 +26,29 @@ class SoftPenalty:
         pass
 
 
+class PaperPenalty(SoftPenalty):
+    """The paper's full reward shaping term Φ (Abband Pashaki et al. §3.3), all four parts:
+      no reduction needed (load before DR <= cap):  +5 if no incentive is offered, else -5 · Σλ
+      reduction needed:                              -15 · R_miss (doubled if no incentive is offered) - 0.5 · R_over
+    R_miss = kW still over the cap after DR; R_over = reduction beyond what was needed. λ in ¢/kWh, as in the env."""
+    name = "paper_soft"
+
+    def __init__(self, k=15.0, bonus=5.0, idle_rate=5.0, over_rate=0.5):
+        super().__init__(k)
+        self.bonus, self.idle_rate, self.over_rate = bonus, idle_rate, over_rate
+
+    def shape(self, reward, cost, info):
+        need = max(0.0, info["load_before"] - info["cap"])          # the reduction this hour required
+        offered = sum(info["incentives"])
+        if need == 0:
+            phi = self.bonus if offered == 0 else -self.idle_rate * offered
+        else:
+            reduced = info["load_before"] - info["load_after"]
+            miss, over = cost, max(0.0, reduced - need)
+            phi = -self.k * miss * (2 if offered == 0 else 1) - self.over_rate * over
+        return reward + phi
+
+
 class Lagrangian(SoftPenalty):
     """The price per kW over the cap is learned instead of fixed (a constrained-MDP method).
     After each training day: mu goes up if the day had avoidable violations above the budget, down if below.

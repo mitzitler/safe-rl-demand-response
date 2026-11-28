@@ -1,3 +1,4 @@
 pandas>=3.1
 matplotlib>=3.11
 jupyterlab>=4.6
+openpyxl>=3.1   # reads the ERCOT price workbook (scripts/prep_austin.py)

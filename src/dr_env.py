@@ -114,6 +114,7 @@ class DRenv:
         ac_cuts, ac_dissats, _ = respond_hour(list(rows.ac_kw), list(rows.grid_kw), incentives, self.betas)
 
         reward, loads, laundry_moved, laundry_paid, laundry_net = 0.0, [], [], [], []
+        sp_profit = eu_gain = dissat = 0.0
         for i, (lam, native) in enumerate(zip(incentives, rows.laundry_kw)):
             q = self.queues[i]
             if native > 0:
@@ -148,6 +149,9 @@ class DRenv:
             paid = lam * (ac_cuts[i] + payable)
             c = ac_dissats[i] + l_dissat
             reward += saved - (1 - self.rho)*paid - (1 - self.rho)*c
+            sp_profit += saved - paid                                   # provider, paper Eq. 1
+            eu_gain += self.rho * paid - (1 - self.rho) * c             # households, paper Eq. 3 (reward = sp_profit + eu_gain)
+            dissat += c
 
         load_after = sum(loads)
         cost = max(0, load_after - self.cap)
@@ -156,7 +160,8 @@ class DRenv:
         self.h += 1
         done = self.h == 24
         next_state = None if (done or _predict) else self._state()
-        info = {"load_after": load_after, "violated": cost > 0, "infeasible": infeasible, "fixable": fixable,
+        info = {"load_after": load_after, "load_before": sum(base), "cap": self.cap, "violated": cost > 0, "infeasible": infeasible,
+                "fixable": fixable, "sp_profit": sp_profit, "eu_gain": eu_gain, "dissatisfaction": dissat,
                 "incentives": incentives, "ac_kwh": list(rows.ac_kw), "ac_cuts": ac_cuts,
                 "ac_cut": sum(ac_cuts), "laundry_moved": sum(laundry_moved),
                 "laundry_paid": sum(laundry_paid), "laundry_net": sum(laundry_net)}
