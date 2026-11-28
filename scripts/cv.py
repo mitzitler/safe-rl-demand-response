@@ -1,9 +1,9 @@
 """Leave-one-month-out cross-validation of every safety method and the simple rules: each summer month is the test set once.
 
-Usage: .venv/bin/python scripts/cv.py [--city ny|austin] [--methods soft paper_soft lagrangian mask mask_look2]
+Usage: .venv/bin/python scripts/cv.py [--city ithaca|austin] [--methods soft paper_soft lagrangian mask mask_look2]
                                      [--seeds 0 1 2] [--episodes 2500] [--k 15] [--monthly-cap]
 
-NY folds: test June (train Jul + Aug), test July (train Jun + Aug), test August (train Jun + Jul).
+Ithaca folds: test June (train Jul + Aug), test July (train Jun + Aug), test August (train Jun + Jul).
 Austin (replication of Abband Pashaki et al.): test July 2018, train Apr-Jun + Aug-Sep 2018, cap 7 kW (the paper's stated value).
 Methods: soft = -k·kW over only; paper_soft = the paper's full shaping term Φ; lagrangian; mask; mask_lookN.
 Price edges come from each fold's training months only. Runs folds x seeds x methods in parallel.
@@ -28,19 +28,15 @@ from dr_env import DRenv                           # noqa: E402
 from safety import Lagrangian, Mask, PaperPenalty, SoftPenalty   # noqa: E402
 
 CITIES = {
-    "ny": {"data": T.DATA, "homes": T.HOMES, "cap": T.CAP,
-           "folds": {"2019-06": ("2019-07", "2019-08"),
-                     "2019-07": ("2019-06", "2019-08"),
-                     "2019-08": ("2019-06", "2019-07")}},
-    # the Pecan Street "New York" homes are in Ithaca: NYISO Zone C prices. "ny" pairs the same homes with NYC Zone J prices
-    "ithaca": {"data": T.ROOT / "data" / "processed" / "ithaca_hourly.csv", "homes": T.HOMES, "cap": T.CAP,
+    # the Pecan Street "New York" homes are all in the Ithaca area: NYISO Zone C prices, 5.03 kW cap (paper's 75% rule, July)
+    "ithaca": {"data": T.DATA, "homes": T.HOMES, "cap": T.CAP,
                "folds": {"2019-06": ("2019-07", "2019-08"),
                          "2019-07": ("2019-06", "2019-08"),
                          "2019-08": ("2019-06", "2019-07")}},
     "austin": {"data": T.ROOT / "data" / "processed" / "austin_hourly.csv", "homes": [661, 3039, 8565], "cap": 7.0,
                "folds": {"2018-07": ("2018-04", "2018-05", "2018-06", "2018-08", "2018-09")}},
 }
-FOLDS = CITIES["ny"]["folds"]
+FOLDS = CITIES["ithaca"]["folds"]
 
 
 class RuleAgent:
@@ -113,7 +109,7 @@ def run_rule(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--city", choices=CITIES, default="ny")
+    ap.add_argument("--city", choices=CITIES, default="ithaca")
     ap.add_argument("--methods", nargs="+", default=["soft", "paper_soft", "lagrangian", "mask", "mask_look2"])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--episodes", type=int, default=2500)
@@ -124,7 +120,7 @@ def main():
     a = ap.parse_args()
     if a.cap is not None:
         CITIES[a.city]["cap"] = a.cap
-    suffix = ("" if a.city == "ny" else f"_{a.city}") + ("_monthly_cap" if a.monthly_cap else "") + \
+    suffix = f"_{a.city}" + ("_monthly_cap" if a.monthly_cap else "") + \
              (f"_cap{a.cap:g}" if a.cap is not None else "")
     a.out = a.out or str(ROOT / "results" / f"cv_results{suffix}.json")
     folds = CITIES[a.city]["folds"]

@@ -1,4 +1,4 @@
-"""Build the Austin hourly household + price table (replication of Abband Pashaki et al.'s setting), same columns as ny_hourly.csv.
+"""Build the Austin hourly household + price table (replication of Abband Pashaki et al.'s setting), same columns as ithaca_hourly.csv.
 
 Usage: .venv/bin/python scripts/prep_austin.py [--homes 661 3039 8565] [--out data/processed/austin_hourly.csv]
 
@@ -7,9 +7,9 @@ Reads:
   data/ercot/raw/unzipped/*RTMLZHBSPP_2018.xlsx   (ERCOT real-time load-zone prices, 15-min, $/MWh, Central prevailing time;
                                                    downloaded from ercot.com, report 13061, RTMLZHBSPP_2018.zip)
 
-Differences from the NY table:
+Differences from the Ithaca table:
   grid_kw   = grid + solar + solar2: household CONSUMPTION. Two of the three homes have rooftop solar, and grid alone
-              is net of it; the paper's no-DR numbers (Table 6) match consumption, not net grid. (The NY homes have no solar.)
+              is net of it; the paper's no-DR numbers (Table 6) match consumption, not net grid. (The Ithaca homes have no solar.)
   hour_et   keeps its name so DRenv reads it unchanged, but here it is local Austin time (America/Chicago).
   rt_lbmp   ERCOT LZ_AEN (Austin Energy load zone) real-time settlement point price, hourly mean of the 4 intervals.
   da_lbmp   left empty (the env doesn't use it).

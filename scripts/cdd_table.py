@@ -1,12 +1,9 @@
 """Monthly cooling degree days (CDD) next to the zonal price and our homes' AC use.
 
-Usage: .venv/bin/python scripts/cdd_table.py [--site ithaca|nyc]
+Usage: .venv/bin/python scripts/cdd_table.py
 
-  ithaca (default): data/weather/USC00304174.csv (NOAA GHCN-Daily, Ithaca Cornell University; where the homes are)
-                    + data/processed/ithaca_hourly.csv (NYISO Zone C)  -> data/processed/cdd_daily_ithaca.csv
-  nyc:              data/weather/USW00094728.csv (Central Park) + data/processed/ny_hourly.csv (Zone J)
-                    -> data/processed/cdd_daily.csv
-TMAX/TMIN are in tenths of °C.
+Reads data/weather/USC00304174.csv (NOAA GHCN-Daily, Ithaca Cornell University, where the homes are; TMAX/TMIN in
+tenths of °C) and data/processed/ithaca_hourly.csv (NYISO Zone C). Writes data/processed/cdd_daily_ithaca.csv.
 
 CDD for a day = max(0, mean temperature − 65°F), mean = (TMAX + TMIN) / 2 (the usual degree-day convention).
 """
@@ -18,7 +15,6 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 SITES = {  # site -> (weather station file, hourly household + price table, output)
     "ithaca": ("USC00304174.csv", "ithaca_hourly.csv", "cdd_daily_ithaca.csv"),
-    "nyc": ("USW00094728.csv", "ny_hourly.csv", "cdd_daily.csv"),
 }
 BASE_F = 65
 

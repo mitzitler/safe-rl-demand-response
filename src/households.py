@@ -3,7 +3,7 @@ def ac_response(energy_kwh, incentive, beta, m=4):
     """
     How much a home curtails its AC this hour, given an incentive (paper Eqs. 5-7).
 
-    energy_kwh : AC energy the home would use this hour (from ac_kw in ny_hourly.csv)
+    energy_kwh : AC energy the home would use this hour (from ac_kw in ithaca_hourly.csv)
     incentive  : λ, $ per kWh reduced
     beta       : comfort weight for this home's AC (bigger = cares more)
     m          : number of curtailment levels (levels are 0/m, 1/m, ..., m/m)

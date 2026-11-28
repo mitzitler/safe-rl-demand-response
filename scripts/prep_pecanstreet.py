@@ -2,8 +2,7 @@
 
 Usage: .venv/bin/python scripts/prep_pecanstreet.py [--homes 1417 558 5982] [--zone CENTRL] [--out data/processed/ithaca_hourly.csv]
 
-The Pecan Street "New York" homes are all in the Ithaca area (metadata.csv), i.e. NYISO Zone C (CENTRL), which is the
-default. --zone N.Y.C. rebuilds the earlier table with NYC Zone J prices (data/processed/ny_hourly.csv).
+The Pecan Street "New York" homes are all in the Ithaca area (metadata.csv), i.e. NYISO Zone C (CENTRL), the default.
 
 Reads:
   data/pecanstreet/raw/15minute_data_newyork.sqlite3   (Pecan Street NY, 15-min kW; stamps are true UTC-5)
@@ -78,7 +77,7 @@ def main():
     ap.add_argument("--zone", default="CENTRL")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
-    a.out = a.out or str(ROOT / "data" / "processed" / ("ny_hourly.csv" if a.zone == "N.Y.C." else "ithaca_hourly.csv"))
+    a.out = a.out or str(ROOT / "data" / "processed" / "ithaca_hourly.csv")
 
     h = load_homes(a.homes)
     missing = set(a.homes) - set(h.dataid)

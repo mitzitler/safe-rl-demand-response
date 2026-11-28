@@ -16,7 +16,7 @@ METHODS = {"soft": SoftPenalty, "paper_soft": PaperPenalty, "lagrangian": Lagran
 DAY_AVERAGES = ("peak", "mean_load", "par")      # per-day metrics that summarise() averages instead of summing
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data" / "processed" / "ny_hourly.csv"
+DATA = ROOT / "data" / "processed" / "ithaca_hourly.csv"   # Pecan Street "New York" homes are in Ithaca: NYISO Zone C prices
 HOMES, CAP = [1417, 558, 5982], 5.03
 TRAIN_MONTHS, TEST_MONTHS = ("2019-06", "2019-08"), ("2019-07",)
 

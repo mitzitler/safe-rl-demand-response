@@ -6,7 +6,8 @@ Usage: .venv/bin/python scripts/figures.py [--retrain]
   fig2_frontier.png the tradeoff: kWh over the cap (x) vs reward (y) for every method and rule, one panel per test month
   fig3_day.png      one hot July day, hour by hour: load with no offers, the soft penalty, and the 2-hour-lookahead mask
 
-Reads results/cv_results.json (from scripts/cv.py) and data/processed/cdd_daily.csv (from scripts/cdd_table.py).
+Reads results/cv_results_ithaca.json (from scripts/cv.py --city ithaca) and data/processed/cdd_daily_ithaca.csv
+(from scripts/cdd_table.py --site ithaca): Ithaca homes, NYISO Zone C prices, Ithaca Cornell weather.
 fig3 trains two agents on the July fold (seed 0) and caches their hourly loads in data/processed/ (gitignored,
 since hourly loads of three homes are close to the raw Pecan Street data); --retrain ignores the cache.
 """
@@ -30,7 +31,9 @@ import cv                         # noqa: E402
 import train as T                 # noqa: E402
 
 OUT = ROOT / "results" / "figures"
-DAY_CACHE = ROOT / "data" / "processed" / "fig3_day_loads.json"
+DAY_CACHE = ROOT / "data" / "processed" / "fig3_day_loads_ithaca.json"
+CV_RESULTS = ROOT / "results" / "cv_results_ithaca.json"
+CDD = ROOT / "data" / "processed" / "cdd_daily_ithaca.csv"
 MONTHS = {"2019-06": "June", "2019-07": "July", "2019-08": "August"}
 
 # dataviz reference palette (light): blue = masks, orange = penalty methods, neutral gray = rules / references
@@ -39,9 +42,10 @@ INK, INK2, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
 
 STYLE = {  # method -> (label, colour, marker, filled)
     "rule: never offer":     ("never offer", GRAY, "s", False),
-    "rule: always max":      ("always max", GRAY, "s", False),
-    "rule: max if over cap": ("max if over cap", GRAY, "s", False),
-    "soft":                  ("soft penalty", ORANGE, "o", True),
+    "rule: always max":      ("rule: always max", GRAY, "D", False),
+    "rule: max if over cap": ("rule: max if over cap", GRAY, "s", False),
+    "soft":                  ("soft penalty (−k·kW over)", ORANGE, "o", True),
+    "paper_soft":            ("paper's full penalty", ORANGE, "s", True),
     "lagrangian":            ("Lagrangian", ORANGE, "D", True),
     "mask":                  ("mask", BLUE, "o", True),
     "mask_look2":            ("mask, 2-h lookahead", BLUE, "^", True),
@@ -60,7 +64,7 @@ def setup():
 
 
 def load_cv():
-    rows = json.loads((ROOT / "results" / "cv_results.json").read_text())["rows"]
+    rows = json.loads(CV_RESULTS.read_text())["rows"]
     return pd.DataFrame(rows)
 
 
@@ -77,7 +81,7 @@ def bars(ax, labels, values, colours, fmt, title):
 
 
 def fig1_context(cvdf):
-    daily = pd.read_csv(ROOT / "data" / "processed" / "cdd_daily.csv", parse_dates=["date"])
+    daily = pd.read_csv(CDD, parse_dates=["date"])
     daily = daily[daily.date.dt.strftime("%Y-%m").isin(MONTHS)]
     by_month = daily.groupby(daily.date.dt.strftime("%Y-%m")).agg(cdd=("cdd", "sum"), price=("rt_mean_c", "mean"))
     none = cvdf[cvdf.method == "rule: never offer"].groupby("month").violations.mean()
@@ -97,8 +101,8 @@ def fig2_frontier(cvdf):
         kwh=("kwh_over", "mean"), kwh_sd=("kwh_over", "std"), reward=("reward", "mean"), reward_sd=("reward", "std"),
         viol=("violations", "mean")).reset_index()
     methods = [m for m in STYLE if m in set(stats.method) and m != "rule: never offer"]
-    legend_methods = [m for m in methods if not m.startswith("rule")]
-    fig, axes = plt.subplots(1, 3, figsize=(6.5, 2.6))
+    legend_methods = methods
+    fig, axes = plt.subplots(1, 3, figsize=(6.5, 2.9))
     for ax, month in zip(axes, MONTHS):
         s = stats[stats.month == month].set_index("method")
         for m in methods:
@@ -109,25 +113,20 @@ def fig2_frontier(cvdf):
             ax.plot(r.kwh, r.reward, marker=marker, ms=6, ls="none", color=colour,
                     mfc=colour if filled else SURFACE, mew=1.5, mec=colour if not filled else SURFACE,
                     label=label if month == "2019-06" and m in legend_methods else None, zorder=3)
-            if m.startswith("rule"):                                # both rules share a marker: label them directly
-                ax.annotate(label, (r.kwh, r.reward), xytext=(7, -2), textcoords="offset points",
-                            fontsize=6.5, color=INK2, va="top")
         ax.set_title(MONTHS[month])
         ax.set_xlabel("kWh over the cap (lower is safer)")
         ax.margins(x=0.15, y=0.12)
     axes[0].set_ylabel("Objective, provider + homes (¢)")
     handles, labels = axes[0].get_legend_handles_labels()
-    handles.append(plt.Line2D([], [], marker="s", ls="none", ms=6, mfc=SURFACE, mec=GRAY, mew=1.5))
-    labels.append("simple rule (labelled)")
-    fig.legend(handles, labels, loc="lower center", ncol=len(labels), frameon=False, fontsize=7.5,
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=7.5,
                handletextpad=0.3, columnspacing=1.2)
-    fig.tight_layout(rect=(0, 0.1, 1, 1), w_pad=1.5)
+    fig.tight_layout(rect=(0, 0.16, 1, 1), w_pad=1.5)
     fig.savefig(OUT / "fig2_frontier.png", dpi=300)
     plt.close(fig)
 
 
 def hottest_july_day():
-    daily = pd.read_csv(ROOT / "data" / "processed" / "cdd_daily.csv")
+    daily = pd.read_csv(CDD)
     july = daily[daily.date.str.startswith("2019-07")]
     return july.loc[july.cdd.idxmax(), "date"]
 
@@ -175,7 +174,7 @@ def fig3_day(retrain):
     ax.set_xlim(0, 23)
     ax.set_xticks(range(0, 24, 3), [f"{h:02d}:00" for h in range(0, 24, 3)])
     ax.set_ylabel("Total load, 3 homes (kW)")
-    ax.set_title(f"Hottest July day ({date}), July test fold, seed 0")
+    ax.set_title(f"Ithaca, hottest July day ({date}), July test fold, seed 0")
     ax.set_ylim(top=6.2)
     ax.legend(frameon=False, fontsize=7.5, loc="upper left", ncol=3)
     fig.tight_layout()
