@@ -17,7 +17,10 @@ class DRenv:
                  levels=(0, 0.25, 0.5, 0.75, 0.95), rho=0.9, seed=0,
                  ac_beta=(3.5, 2.0), laundry_beta=(0.5, 0.14), beta_floor=0.01,
                  shared=True):
-        self.homes, self.cap, self.rho = homes, cap_kw, rho
+        self.homes, self.rho = homes, rho
+        # cap_kw: one number, or {"YYYY-MM": kW} for a month-adjusted cap (set at each reset)
+        self.caps = cap_kw if isinstance(cap_kw, dict) else None
+        self.cap = None if self.caps else cap_kw
         self.fixed_betas, self.fixed_laundry_betas = betas, laundry_betas
         self.ac_beta, self.laundry_beta, self.beta_floor = ac_beta, laundry_beta, beta_floor
         self.rng = np.random.default_rng(seed)
@@ -46,6 +49,8 @@ class DRenv:
 
     def reset(self, date):
         self.today = self.days[date]
+        if self.caps:
+            self.cap = self.caps[date[:7]]
         hours = self.today.hour_et.str[11:13].astype(int)
         self.hour_rows = [self.today[hours == h].set_index("dataid").loc[self.homes] for h in range(24)]   # cached once per day
         self.h = 0

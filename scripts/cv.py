@@ -32,15 +32,27 @@ FOLDS = {"2019-06": ("2019-07", "2019-08"),
 class RuleAgent:
     """A fixed rule with no learning: offer the biggest incentive when `when(state)` is true, else nothing."""
     def __init__(self, n_actions, when):
-        self.max, self.when = n_actions - 1, when
+        self.max, self.when, self.cap = n_actions - 1, when, T.CAP   # cap is reset to the day's cap by run_episode
 
     def act(self, state, greedy=True, allowed=None):
-        return self.max if self.when(state) else 0
+        return self.max if self.when(state, self.cap) else 0
 
 
-RULES = {"rule: never offer": lambda s: False,
-         "rule: always max": lambda s: True,
-         "rule: max if over cap": lambda s: s[1] > T.CAP}
+RULES = {"rule: never offer": lambda s, cap: False,
+         "rule: always max": lambda s, cap: True,
+         "rule: max if over cap": lambda s, cap: s[1] > cap}
+
+
+def monthly_caps(env, share=0.75):
+    """The paper's cap rule (share x the homes' average daily peak), applied to each month separately."""
+    peaks = {}
+    for date, day in env.days.items():
+        peaks.setdefault(date[:7], []).append(day.groupby("hour_et").grid_kw.sum().max())
+    return {month: round(share * float(np.mean(p)), 2) for month, p in peaks.items()}
+
+
+def cap_for(env, monthly):
+    return monthly_caps(env) if monthly else T.CAP
 
 
 def make_coach(method, k):
@@ -56,8 +68,9 @@ def days_for(env, test_month):
 
 
 def run_method(args):
-    method, test_month, seed, episodes, k = args
+    method, test_month, seed, episodes, k, monthly = args
     env = DRenv(T.DATA, T.HOMES, T.CAP, seed=seed)
+    env.caps = cap_for(env, monthly) if monthly else None
     train_days, test_days = days_for(env, test_month)
     agent = QAgent(len(env.actions), T.CAP, T.price_edges(env, train_days), seed=seed)
     coach = make_coach(method, k)
@@ -67,8 +80,9 @@ def run_method(args):
 
 
 def run_rule(args):
-    name, test_month, seed, k = args
+    name, test_month, seed, k, monthly = args
     env = DRenv(T.DATA, T.HOMES, T.CAP, seed=seed)
+    env.caps = cap_for(env, monthly) if monthly else None
     _, test_days = days_for(env, test_month)
     agent = RuleAgent(len(env.actions), RULES[name])
     return name, test_month, T.summarise(T.evaluate(env, agent, test_days, SoftPenalty(k)))
@@ -80,13 +94,15 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--episodes", type=int, default=2500)
     ap.add_argument("--k", type=float, default=15.0)
-    ap.add_argument("--out", default=str(ROOT / "results" / "cv_results.json"))   # per-seed rows, read by scripts/figures.py
+    ap.add_argument("--monthly-cap", action="store_true", help="the paper's 75%% rule per month instead of fixed 5.03 kW")
+    ap.add_argument("--out", default=None)   # per-seed rows, read by scripts/figures.py
     a = ap.parse_args()
+    a.out = a.out or str(ROOT / "results" / ("cv_results_monthly_cap.json" if a.monthly_cap else "cv_results.json"))
 
     results = defaultdict(list)
     with ProcessPoolExecutor() as ex:
-        learned = ex.map(run_method, [(m, f, s, a.episodes, a.k) for m in a.methods for f in FOLDS for s in a.seeds])
-        rules = ex.map(run_rule, [(r, f, s, a.k) for r in RULES for f in FOLDS for s in a.seeds])
+        learned = ex.map(run_method, [(m, f, s, a.episodes, a.k, a.monthly_cap) for m in a.methods for f in FOLDS for s in a.seeds])
+        rules = ex.map(run_rule, [(r, f, s, a.k, a.monthly_cap) for r in RULES for f in FOLDS for s in a.seeds])
         for name, month, row in list(learned) + list(rules):
             results[(name, month)].append(row)
 
@@ -94,6 +110,8 @@ def main():
     Path(a.out).write_text(json.dumps({"k": a.k, "episodes": a.episodes, "seeds": a.seeds,
                                        "rows": [{"method": n, "month": m, **r} for (n, m), rs in results.items() for r in rs]},
                                       indent=1))
+    if a.monthly_cap:
+        print("month-adjusted caps (kW):", {m: c for m, c in cap_for(DRenv(T.DATA, T.HOMES, T.CAP), True).items() if m[:7] in FOLDS})
     print(f"k = {a.k}, {a.episodes} episodes, seeds {a.seeds} (mean ± std over seeds) -> {a.out}")
     for month in FOLDS:
         print(f"\ntest {month}           violated       unfixable   kWh over         reward")

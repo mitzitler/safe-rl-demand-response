@@ -38,6 +38,7 @@ def run_episode(env, agent, date, coach, learn=True):
     if not hasattr(coach, "shape"):
         coach = SoftPenalty(coach)
     s = env.reset(date)
+    agent.cap = env.cap                              # the agent's load buckets follow today's cap (month-adjusted runs)
     totals = {"reward": 0.0, "violations": 0, "kwh_over": 0.0, "infeasible": 0, "unfixable": 0,
               "ac_cut": 0.0, "laundry_moved": 0.0}
     done = False
