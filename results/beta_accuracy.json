@@ -1,0 +1,42 @@
+{
+ "A3 mask": {
+  "home_days_with_estimate": "279/279",
+  "beta_abs_err_median": 0.21,
+  "beta_abs_err_mean": 0.55,
+  "share_within_0.5": 0.7,
+  "share_within_1.0": 0.83,
+  "hourly_cut_prediction_exact": 0.928,
+  "hourly_predictions": 5744,
+  "mean_abs_cut_err_kwh": 0.043
+ },
+ "A3 mask_look2": {
+  "home_days_with_estimate": "279/279",
+  "beta_abs_err_median": 0.18,
+  "beta_abs_err_mean": 0.53,
+  "share_within_0.5": 0.72,
+  "share_within_1.0": 0.83,
+  "hourly_cut_prediction_exact": 0.925,
+  "hourly_predictions": 5716,
+  "mean_abs_cut_err_kwh": 0.044
+ },
+ "I2 mask": {
+  "home_days_with_estimate": "306/828",
+  "beta_abs_err_median": 0.48,
+  "beta_abs_err_mean": 0.84,
+  "share_within_0.5": 0.51,
+  "share_within_1.0": 0.7,
+  "hourly_cut_prediction_exact": 0.962,
+  "hourly_predictions": 6719,
+  "mean_abs_cut_err_kwh": 0.015
+ },
+ "I2 mask_look2": {
+  "home_days_with_estimate": "306/828",
+  "beta_abs_err_median": 0.47,
+  "beta_abs_err_mean": 0.81,
+  "share_within_0.5": 0.53,
+  "share_within_1.0": 0.71,
+  "hourly_cut_prediction_exact": 0.959,
+  "hourly_predictions": 6379,
+  "mean_abs_cut_err_kwh": 0.016
+ }
+}
