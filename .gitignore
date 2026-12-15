@@ -1,5 +1,8 @@
 # Data: NYISO is re-downloadable via scripts/fetch_nyiso.py; Pecan Street must never be committed (license)
 data/
+# Figures that plot hourly Pecan Street household load: regenerate locally, don't publish
+results/figures/fig3_day.png
+results/figures/fig_par_days.png
 
 # Papers are copyrighted; keep them local
 *.pdf

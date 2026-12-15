@@ -39,6 +39,8 @@ Then:
 - `scripts/tables.py` builds every paper table from the saved results (no retraining) → `results/tables.md`, `results/tables.tex`, one file per table in `results/tables/`
 - `scripts/figures.py` → `results/figures/`
 - `scripts/fig_par_days.py` (paper Figure 2, highest- vs lowest-PAR July day) and `scripts/fig_frontier.py` (paper Figure 3, safety–value frontier for A3 and I2) → `results/figures/`
+
+Figures that plot hourly household load (`fig_par_days.png`, `fig3_day.png`) are not committed, because they show Pecan Street data; run the scripts locally with data access to regenerate them.
 - `scripts/beta_accuracy.py` → `results/beta_accuracy.json` (accuracy of the masks' β estimates)
 
 ## Data
