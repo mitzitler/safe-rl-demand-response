@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{The six runs. The cap basis is 75\% of the homes' average daily peak of combined load over the named period. Austin trains on Apr--Jun and Aug--Sep 2018; Ithaca uses leave-one-month-out cross-validation over Jun--Aug 2019. No-DR columns are the `never offer' rule.}
+\label{tab:table2}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{llrllrl}
+\toprule
+Run & City & Cap (kW) & Cap basis & Price scale & No-DR kWh over / violated h & Tests \\
+\midrule
+A1 & Austin & 7.00 & 7 kW as stated & $\times$1 & 1,630 / 430 & direct reproduction \\
+A2 & Austin & 8.79 & 75\% rule, Apr--Sep & $\times$1 & 943 / 322 & the stated 75\% rule \\
+A3 & Austin & 7.00 & 7 kW as stated & $\times$10 & 1,630 / 430 & incentive units \\
+A4 & Austin & 8.79 & 75\% rule, Apr--Sep & $\times$10 & 943 / 322 & rule + units \\
+I1 & Ithaca & 5.03 & 75\% rule, July & $\times$1 & 167 / 106 & port to Ithaca \\
+I2 & Ithaca & 5.03 & 75\% rule, July & $\times$10 & 167 / 106 & port + units \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Ithaca (I1--I2): violated hours / unfixable hours (infeasible + unreachable) / fixable hours left, mean per test month over the three folds. At $\times$1 (I1) almost every violated hour is unfixable.}
+\label{tab:table3b}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrr}
+\toprule
+Method & I1 & I2 \\
+\midrule
+Never offer & 106 / 54 / 52 & 106 / 14 / 92 \\
+Always max & 79 / 79 / 0 & 48 / 48 / 0 \\
+Max if over cap & 75 / 75 / 0 & 43 / 43 / 0 \\
+Soft penalty & 84 / 72 / 13 & 59 / 44 / 15 \\
+Full penalty $\Phi$ & 82 / 68 / 14 & 53 / 37 / 16 \\
+Lagrangian & 85 / 71 / 14 & 57 / 44 / 14 \\
+Action mask & 78 / 75 / 3 & 46 / 45 / 1 \\
+Mask + lookahead & 78 / 65 / 12 & 48 / 39 / 9 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

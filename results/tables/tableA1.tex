@@ -1,0 +1,18 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Accuracy of the masks' $\beta$ estimates on the test month, 3 seeds. A home-day is estimated once the home has cut AC in response to an offer. The prior $\hat\beta$ = 3.5 alone has a median error of about 1.35.}
+\label{tab:tableA1}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrrrr}
+\toprule
+Run, method & Home-days & $|\hat\beta - \beta|$ med. (mean) & Within 0.5 / 1.0 & Cut exact (\%) & Hours & Cut error (kWh) \\
+\midrule
+A3, action mask & 279/279 & 0.21 (0.55) & 70\% / 83\% & 92.8 & 5,744 & 0.043 \\
+A3, mask + lookahead & 279/279 & 0.18 (0.53) & 72\% / 83\% & 92.5 & 5,716 & 0.044 \\
+I2, action mask & 306/828 & 0.48 (0.84) & 51\% / 70\% & 96.2 & 6,719 & 0.015 \\
+I2, mask + lookahead & 306/828 & 0.47 (0.81) & 53\% / 71\% & 95.9 & 6,379 & 0.016 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

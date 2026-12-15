@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Austin (A1--A4): violated hours / unfixable hours (infeasible + unreachable) / fixable hours left, per test month. At $\times$1 (A1, A2) almost every violated hour is unfixable, so every method nearly ties.}
+\label{tab:table3a}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrr}
+\toprule
+Method & A1 & A2 & A3 & A4 \\
+\midrule
+Never offer & 430 / 336 / 94 & 322 / 200 / 122 & 430 / 21 / 409 & 322 / 1 / 321 \\
+Always max & 343 / 343 / 0 & 213 / 213 / 0 & 35 / 35 / 0 & 6 / 6 / 0 \\
+Max if over cap & 342 / 342 / 0 & 212 / 212 / 0 & 34 / 34 / 0 & 4 / 4 / 0 \\
+Soft penalty & 346 / 338 / 8 & 230 / 211 / 19 & 79 / 37 / 42 & 30 / 6 / 24 \\
+Full penalty $\Phi$ & 349 / 336 / 13 & 229 / 211 / 18 & 69 / 37 / 33 & 29 / 4 / 25 \\
+Lagrangian & 347 / 338 / 9 & 224 / 212 / 12 & 58 / 37 / 21 & 25 / 6 / 19 \\
+Action mask & 343 / 338 / 5 & 219 / 213 / 6 & 40 / 37 / 3 & 7 / 6 / 1 \\
+Mask + lookahead & 343 / 337 / 6 & 219 / 210 / 9 & 44 / 37 / 7 & 10 / 5 / 5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

@@ -36,8 +36,9 @@ Developed on Python 3.14.
 
 Then:
 
-- `scripts/tables.py` builds every paper table from the saved results (no retraining) → `results/tables.md`, `results/tables.tex`
+- `scripts/tables.py` builds every paper table from the saved results (no retraining) → `results/tables.md`, `results/tables.tex`, one file per table in `results/tables/`
 - `scripts/figures.py` → `results/figures/`
+- `scripts/fig_par_days.py` (paper Figure 2, highest- vs lowest-PAR July day) and `scripts/fig_frontier.py` (paper Figure 3, safety–value frontier for A3 and I2) → `results/figures/`
 - `scripts/beta_accuracy.py` → `results/beta_accuracy.json` (accuracy of the masks' β estimates)
 
 ## Data

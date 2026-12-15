@@ -1,0 +1,24 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Austin (A1--A4), kWh over the cap, violated hours and objective (SP profit + household gain, \textcent{}; at $\times$10, in scaled \textcent{}) per test month.}
+\label{tab:table5a}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrrrrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{A1 ($\times$1, 7 kW)} & \multicolumn{3}{c}{A2 ($\times$1, 8.79 kW)} & \multicolumn{3}{c}{A3 ($\times$10, 7 kW)} & \multicolumn{3}{c}{A4 ($\times$10, 8.79 kW)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
+Method & kWh over & Violated h & Objective & kWh over & Violated h & Objective & kWh over & Violated h & Objective & kWh over & Violated h & Objective \\
+\midrule
+Never offer & 1,629.8 & 430.0 & 0 & 942.8 & 322.0 & 0 & 1,629.8 & 430.0 & 0 & 942.8 & 322.0 & 0 \\
+Always max & 911.6 & 343.0 & 8,747 & 417.8 & 212.7 & 8,747 & 39.5 & 34.7 & 140,814 & 9.3 & 6.0 & 140,814 \\
+Max if over cap & 910.8 & 341.7 & 7,881 & 414.9 & 212.3 & 7,526 & 38.8 & 33.7 & 126,646 & 8.0 & 4.3 & 117,363 \\
+Soft penalty & 975.0 & 346.3 & 8,344 & 476.1 & 230.0 & 8,406 & 96.0 & 79.0 & 137,572 & 31.5 & 30.0 & 137,292 \\
+Full penalty $\Phi$ & 988.2 & 349.3 & 7,601 & 480.0 & 229.3 & 7,286 & 81.0 & 69.3 & 128,852 & 29.4 & 29.0 & 120,719 \\
+Lagrangian & 1,011.2 & 347.0 & 7,632 & 463.4 & 224.3 & 8,315 & 61.4 & 57.7 & 139,874 & 24.7 & 24.7 & 137,450 \\
+Action mask & 939.9 & 343.0 & 8,374 & 443.4 & 218.7 & 8,283 & 40.0 & 39.7 & 138,131 & 7.9 & 7.0 & 138,338 \\
+Mask + lookahead & 943.8 & 343.3 & 8,432 & 445.0 & 219.0 & 8,285 & 40.8 & 43.7 & 139,362 & 11.5 & 10.3 & 137,471 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
